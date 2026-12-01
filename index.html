@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GVT-EA7---Z-Buffer-Visualisierung---Fabian-Meintzer</title>
+
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+
+<script src="ext/gl-matrix.js"></script>
+<script src="js/vertexDataPlane.js"></script>
+<script src="js/vertexDataSphere.js"></script>
+<script src="js/vertexDataTorus.js"></script>
+<script src="js/vertexDataCylinder.js"></script>
+<script src="js/app.js"></script>
+
+<script type="x-shader/x-vertex" id="vertexshader">
+  attribute vec3 aPosition;
+
+  uniform mat4 uPMatrix;
+  uniform mat4 uMVMatrix;
+
+  void main() {
+    gl_Position = uPMatrix * uMVMatrix * vec4(aPosition, 1.0);
+  }
+</script>
+
+<script type="x-shader/x-fragment" id="fragmentshader">
+  precision mediump float;
+
+  uniform float uNear;
+  uniform float uFar;
+  uniform bool uLinear;
+
+  void main() {
+    float d = gl_FragCoord.z;
+    float grau = d;
+
+    if (uLinear) {
+      // Tiefenwert d zurück in die Entfernung z zur Kamera rechnen
+      float z = uNear * uFar / (uFar - d * (uFar - uNear));
+      grau = (z - uNear) / (uFar - uNear);
+    }
+
+    gl_FragColor = vec4(grau, grau, grau, 1.0);
+  }
+</script>
+</head>
+<body onload="app.start()">
+
+<h1>Graphical Visualisation Technologies - EA7: <br> Z-Buffer Visualisierung</h1>
+
+<div class="bereich">
+  <div class="flex">
+
+    <div class="szene">
+      <canvas id="canvas" width="600" height="600"></canvas>
+
+      <div id="webgl-error" class="notice" hidden></div>
+
+      <div class="gruppe" style="margin-top:12px; white-space:nowrap;">
+        <span class="label">Darstellung:</span>
+        <button id="btnLinear" class="knopf" onclick="app.setLinear(true)">linearisiert</button>
+        <button id="btnDirekt" class="knopf" onclick="app.setLinear(false)">gl_FragCoord.z direkt</button>
+      </div>
+
+      <div class="gruppe" style="white-space:nowrap;">
+        <span class="label">Clipping-Planes:</span>
+        <button class="knopf" onclick="app.nearPlane(-1)">Near -</button>
+        <button class="knopf" onclick="app.nearPlane(1)">Near +</button>
+        <button class="knopf" onclick="app.farPlane(-1)">Far -</button>
+        <button class="knopf" onclick="app.farPlane(1)">Far +</button>
+      </div>
+
+      <div class="gruppe" style="white-space:nowrap;">
+        <span class="label">Kamera:</span>
+        <button class="knopf" onclick="app.resetView()">zurücksetzen</button>
+      </div>
+
+      <table class="tasten">
+        <tr><td><b>W</b> / <b>S</b></td><td>Kamera in der XY-Ebene vorwärts / rückwärts</td></tr>
+        <tr><td><b>A</b> / <b>D</b></td><td>Kamera in der XY-Ebene nach links / rechts</td></tr>
+        <tr><td><b>&#8592;</b> / <b>&#8594;</b></td><td>Blickrichtung nach links / rechts drehen</td></tr>
+        <tr><td><b>&#8593;</b> / <b>&#8595;</b></td><td>Blickrichtung nach oben / unten neigen</td></tr>
+        <tr><td><b>R</b></td><td>Kamera zurücksetzen</td></tr>
+      </table>
+    </div>
+
+    <div id="info">
+      <h3>Tiefen-Buffer als Graustufen</h3>
+
+      <p>Der Fragment-Shader gibt statt einer Farbe den Tiefenwert d = <b>gl_FragCoord.z</b> als
+      Grauwert aus. Nahe Fragmente sind dunkel, weiter entfernte hell. Weil d durch die perspektivische
+      Projektion nicht linear verteilt ist, rechnet sich daraus zuerst die Entfernung z zur Kamera zurück:</p>
+
+      <p class="formel">z = n &middot; f / (f - d &middot; (f - n))<br>
+      grau = (z - n) / (f - n)</p>
+
+      <p>Near = 1 und Far = 16 habe ich so gewählt, dass die Szene den Tiefenbereich gut ausfüllt.
+      Über <b>gl_FragCoord.z direkt</b> kann man sich die Werte ohne Umrechnung anschauen, dann ist
+      fast alles weiß.</p>
+
+      <p id="werte" class="formel"></p>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+    <p>Erstellt von Fabian Meintzer in Brandenburg an der Havel</p>
+</footer>
+
+</body>
+</html>
